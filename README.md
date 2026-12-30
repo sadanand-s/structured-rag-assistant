@@ -42,7 +42,7 @@ flowchart LR
 - Choice of numeric missing-value strategy (`keep NULL` for exact `AVG`/`SUM`, median fill, or zero fill)
 - Hybrid retrieval (**SQLite** + **ChromaDB** powered by `gemini-embedding-001`)
 - Safe **read-only SQLite execution** (URI read-only mode + SQLite `authorizer` + `SELECT`-only regex/whitelist validation)
-- Clean blue-and-white **Streamlit chat interface** with SQL query viewer and source record expanders
+- Clean dark-theme **Streamlit chat interface** (no clutter, simple layout) with SQL query viewer and source record expanders
 - Graceful error handling for invalid files, missing API keys, and rate limits (keys are never logged or shown in UI)
 
 ---
@@ -76,7 +76,7 @@ structured-rag/
 ├── .env.example            # Environment variable template
 ├── .gitignore              # Keeps .env and local runtime DBs out of Git
 ├── .streamlit/
-│   └── config.toml         # Blue-and-white Streamlit theme
+│   └── config.toml         # Dark-theme Streamlit configuration
 ├── sample_data/
 │   ├── sales_orders.csv    # 30 sample sales orders with customer complaints & blanks
 │   └── employees.json      # 10 sample employee records (includes a null salary)

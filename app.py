@@ -1,8 +1,7 @@
-"""Structured RAG Assistant — Streamlit Web Application.
+"""Structured RAG Assistant - Streamlit App.
 
-Allows users to upload CSV, Excel (.xlsx), or JSON datasets, indexes them in
-SQLite (structured queries) and ChromaDB (Gemini semantic embeddings), and
-answers natural-language questions using Google Gemini.
+Simple web UI for uploading CSV, Excel (.xlsx), or JSON files, saving them
+in SQLite and ChromaDB, and asking questions using Google Gemini.
 """
 
 from __future__ import annotations
@@ -34,74 +33,23 @@ EXAMPLE_QUESTIONS = [
 
 st.set_page_config(
     page_title="Structured RAG Assistant",
-    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 
-def apply_custom_css() -> None:
-    """Apply a clean, modern blue-and-white visual theme."""
+def apply_minimal_style() -> None:
+    """Keep custom CSS minimal so the app looks clean and straightforward."""
     st.markdown(
         """
         <style>
-        .stApp {
-            background-color: #F4F7FB;
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+            max-width: 1100px;
         }
         [data-testid="stSidebar"] {
-            background-color: #FFFFFF;
-            border-right: 1px solid #E2E8F0;
-        }
-        .hero-card {
-            background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
-            color: #FFFFFF;
-            padding: 1.5rem 1.8rem;
-            border-radius: 14px;
-            margin-bottom: 1.2rem;
-            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16);
-        }
-        .hero-card h1 {
-            color: #FFFFFF !important;
-            margin: 0 0 0.35rem 0;
-            font-size: 1.85rem;
-            font-weight: 700;
-        }
-        .hero-card p {
-            color: #DBEAFE !important;
-            margin: 0;
-            font-size: 0.98rem;
-        }
-        .info-card {
-            background-color: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            padding: 1rem 1.2rem;
-            margin-bottom: 0.8rem;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        }
-        .status-pill {
-            display: inline-block;
-            padding: 0.18rem 0.65rem;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 600;
-            margin-bottom: 0.35rem;
-        }
-        .pill-sql {
-            background-color: #DBEAFE;
-            color: #1E40AF;
-        }
-        .pill-vector {
-            background-color: #E0F2FE;
-            color: #075985;
-        }
-        .pill-hybrid {
-            background-color: #EEF2FF;
-            color: #3730A3;
-        }
-        .stButton > button {
-            border-radius: 8px;
-            font-weight: 500;
+            border-right: 1px solid #30363D;
         }
         </style>
         """,
@@ -110,7 +58,7 @@ def apply_custom_css() -> None:
 
 
 def init_services() -> tuple[SQLiteDatabase, VectorStore, GeminiClient]:
-    """Initialize backend services once per Streamlit session."""
+    """Initialize backend helpers once per Streamlit session."""
     if "db" not in st.session_state:
         st.session_state.db = SQLiteDatabase()
     if "vector_store" not in st.session_state:
@@ -144,7 +92,7 @@ def ingest_dataset(
     vector_store: VectorStore,
     gemini: GeminiClient,
 ) -> ProcessedDataset:
-    """Process, store in SQLite, and index embeddings in ChromaDB."""
+    """Clean uploaded data, store it in SQLite, and index embeddings in ChromaDB."""
     processed = process_dataset(
         file_bytes=file_bytes,
         filename=filename,
@@ -158,7 +106,7 @@ def ingest_dataset(
     st.session_state.active_table = table_name
 
     if gemini.is_configured():
-        with st.spinner("Generating Gemini embeddings and saving to ChromaDB..."):
+        with st.spinner("Creating Gemini embeddings and storing them in ChromaDB..."):
             vector_count = vector_store.index_dataset(
                 table_name=table_name,
                 df=processed.dataframe,
@@ -166,45 +114,40 @@ def ingest_dataset(
                 gemini_client=gemini,
             )
         st.success(
-            f"Loaded **{filename}** into SQLite (`{table_name}`) "
-            f"and indexed **{vector_count}** row embeddings in ChromaDB."
+            f"Loaded {filename} into SQLite ({table_name}) and saved {vector_count} embeddings in ChromaDB."
         )
     else:
         st.warning(
-            f"Loaded **{filename}** into SQLite (`{table_name}`). "
-            "Add `GEMINI_API_KEY` to `.env` and re-upload to enable ChromaDB Gemini embeddings and Q&A."
+            f"Loaded {filename} into SQLite ({table_name}). "
+            "Add GEMINI_API_KEY in .env to enable ChromaDB embeddings and Q&A."
         )
 
     return processed
 
 
-def render_mode_badge(mode: str) -> None:
-    """Show a colored badge indicating SQL, Vector, or Hybrid retrieval."""
-    mode_clean = mode.lower()
-    if mode_clean == "vector":
-        cls, label = "pill-vector", "ChromaDB Semantic Search"
-    elif mode_clean == "hybrid":
-        cls, label = "pill-hybrid", "Hybrid Retrieval (SQL + ChromaDB)"
-    else:
-        cls, label = "pill-sql", "SQLite Structured Query"
-    st.markdown(f'<span class="status-pill {cls}">{label}</span>', unsafe_allow_html=True)
-
-
 def render_assistant_message(msg: dict[str, Any]) -> None:
-    """Render a stored assistant response with answer, reasoning, SQL, and source rows."""
-    render_mode_badge(msg.get("retrieval_mode", "sql"))
+    """Display an assistant reply with method label, reasoning, SQL, and source rows."""
+    mode = str(msg.get("retrieval_mode", "sql")).lower()
+    if mode == "vector":
+        mode_label = "Retrieval method: ChromaDB semantic search"
+    elif mode == "hybrid":
+        mode_label = "Retrieval method: Hybrid (SQLite + ChromaDB)"
+    else:
+        mode_label = "Retrieval method: SQLite query"
+
+    st.caption(mode_label)
     st.markdown(msg.get("answer", ""))
 
     reasoning = msg.get("reasoning_explanation", "")
     if reasoning:
-        st.info(f"**Reasoning:** {reasoning}")
+        st.caption(f"Explanation: {reasoning}")
 
     for warn in msg.get("warnings", []):
         st.warning(warn)
 
     sql_query = msg.get("sql_query", "")
     if sql_query:
-        with st.expander("View Generated SQL Query", expanded=False):
+        with st.expander("SQL Query", expanded=False):
             st.code(sql_query, language="sql")
 
     sql_rows = msg.get("sql_rows")
@@ -212,12 +155,12 @@ def render_assistant_message(msg: dict[str, Any]) -> None:
     source_rows = msg.get("source_rows")
 
     if isinstance(sql_rows, pd.DataFrame) and not sql_rows.empty:
-        with st.expander(f"SQLite Retrieved Records ({len(sql_rows)} rows)", expanded=False):
-            st.dataframe(sql_rows, use_container_width=True, hide_index=True)
+        with st.expander(f"SQLite Rows ({len(sql_rows)})", expanded=False):
+            st.dataframe(sql_rows, width="stretch", hide_index=True)
 
     if isinstance(vector_rows, pd.DataFrame) and not vector_rows.empty:
-        with st.expander(f"ChromaDB Similar Records ({len(vector_rows)} rows)", expanded=False):
-            st.dataframe(vector_rows, use_container_width=True, hide_index=True)
+        with st.expander(f"ChromaDB Matches ({len(vector_rows)})", expanded=False):
+            st.dataframe(vector_rows, width="stretch", hide_index=True)
 
     if (
         (sql_rows is None or sql_rows.empty)
@@ -225,8 +168,8 @@ def render_assistant_message(msg: dict[str, Any]) -> None:
         and isinstance(source_rows, pd.DataFrame)
         and not source_rows.empty
     ):
-        with st.expander(f"Retrieved Source Records ({len(source_rows)} rows)", expanded=False):
-            st.dataframe(source_rows, use_container_width=True, hide_index=True)
+        with st.expander(f"Source Rows ({len(source_rows)})", expanded=False):
+            st.dataframe(source_rows, width="stretch", hide_index=True)
 
 
 def render_sidebar(
@@ -234,28 +177,27 @@ def render_sidebar(
     vector_store: VectorStore,
     gemini: GeminiClient,
 ) -> None:
-    """Build the Streamlit sidebar with upload, dataset info, status, and controls."""
+    """Sidebar with upload controls, dataset summary, database status, and clear button."""
     with st.sidebar:
-        st.markdown("## 📊 Structured RAG Assistant")
-        st.caption("Ask questions over CSV, Excel & JSON datasets")
+        st.title("Structured RAG Assistant")
+        st.caption("CSV, Excel, and JSON question answering")
         st.divider()
 
-        st.markdown("### 1. Upload Dataset")
+        st.subheader("Upload Dataset")
         numeric_strategy = st.selectbox(
             "Missing numeric values",
             options=["keep_null", "median", "zero"],
             format_func=lambda v: {
-                "keep_null": "Keep as NULL (exact SUM/AVG)",
-                "median": "Fill with column median",
+                "keep_null": "Keep as NULL",
+                "median": "Fill with median",
                 "zero": "Fill with 0",
             }[v],
-            help="Text blanks are filled with 'Not Provided'. Keeping numeric NULLs avoids skewing averages.",
+            help="Text blanks are replaced with 'Not Provided'. Keeping numeric NULLs avoids changing AVG/SUM.",
         )
 
         uploaded_file = st.file_uploader(
-            "Choose CSV, XLSX, or JSON",
+            "Choose a CSV, XLSX, or JSON file",
             type=["csv", "xlsx", "json"],
-            help="Upload a structured file to preview, clean, store in SQLite, and embed in ChromaDB.",
         )
 
         if uploaded_file is not None:
@@ -275,13 +217,12 @@ def render_sidebar(
                 except (ValueError, GeminiAPIError) as exc:
                     st.error(str(exc))
 
-        # Quick one-click loaders for bundled sample datasets.
         sales_sample = SAMPLE_DIR / "sales_orders.csv"
         emp_sample = SAMPLE_DIR / "employees.json"
         if sales_sample.exists() or emp_sample.exists():
-            st.caption("Or test quickly with a sample dataset:")
+            st.caption("Load sample data:")
             c1, c2 = st.columns(2)
-            if sales_sample.exists() and c1.button("Sales CSV", use_container_width=True):
+            if sales_sample.exists() and c1.button("Sales CSV", width="stretch"):
                 try:
                     ingest_dataset(
                         file_bytes=sales_sample.read_bytes(),
@@ -294,7 +235,7 @@ def render_sidebar(
                     st.rerun()
                 except (ValueError, GeminiAPIError) as exc:
                     st.error(str(exc))
-            if emp_sample.exists() and c2.button("Employees JSON", use_container_width=True):
+            if emp_sample.exists() and c2.button("Employees JSON", width="stretch"):
                 try:
                     ingest_dataset(
                         file_bytes=emp_sample.read_bytes(),
@@ -310,9 +251,8 @@ def render_sidebar(
 
         st.divider()
 
-        # Dataset switcher & quick metadata.
         tables = db.list_tables()
-        st.markdown("### 2. Dataset Information")
+        st.subheader("Dataset Info")
         if tables:
             if st.session_state.active_table not in tables:
                 st.session_state.active_table = tables[0]
@@ -328,35 +268,34 @@ def render_sidebar(
             col_a.metric("Rows", schema["row_count"])
             col_b.metric("Columns", len(schema["columns"]))
         else:
-            st.caption("No dataset uploaded yet.")
+            st.caption("No dataset loaded yet.")
 
         st.divider()
 
-        # Database and API health status (never shows API key contents).
-        st.markdown("### 3. System Status")
+        st.subheader("Database Status")
         db_status = db.get_status()
         vec_status = vector_store.get_status()
 
-        st.write(f"**SQLite:** Connected ({db_status['table_count']} table(s))")
-        st.write(f"**ChromaDB:** Ready ({vec_status['total_vectors']} vectors)")
+        st.text(f"SQLite:   {db_status['table_count']} table(s)")
+        st.text(f"ChromaDB: {vec_status['total_vectors']} vector(s)")
         if gemini.is_configured():
-            st.write(f"**Gemini API:** Configured (`{gemini.model_name}`)")
+            st.text(f"Gemini:   Ready ({gemini.model_name})")
         else:
-            st.write("**Gemini API:** Missing `GEMINI_API_KEY`")
+            st.text("Gemini:   Missing GEMINI_API_KEY")
 
         st.divider()
 
-        if st.button("🗑️ Clear Chat", use_container_width=True):
+        if st.button("Clear Chat", width="stretch"):
             st.session_state.messages = []
             st.rerun()
 
 
 def render_dataset_preview(db: SQLiteDatabase, active_table: str) -> None:
-    """Show first 10 rows, schema/data types, and missing-value cleaning notes."""
+    """Show the first 10 rows, detected column types, and missing-value notes."""
     processed: ProcessedDataset | None = st.session_state.processed_datasets.get(active_table)
 
     tab_preview, tab_schema, tab_cleaning = st.tabs(
-        ["First 10 Rows", "Columns & Data Types", "Missing Values & Cleaning"]
+        ["First 10 Rows", "Columns and Types", "Missing Values"]
     )
 
     with tab_preview:
@@ -365,7 +304,7 @@ def render_dataset_preview(db: SQLiteDatabase, active_table: str) -> None:
                 f'SELECT * FROM "{active_table}" LIMIT 10;',
                 allowed_tables=[active_table],
             )
-            st.dataframe(preview_df, use_container_width=True, hide_index=True)
+            st.dataframe(preview_df, width="stretch", hide_index=True)
         except ValueError as exc:
             st.error(str(exc))
 
@@ -373,12 +312,12 @@ def render_dataset_preview(db: SQLiteDatabase, active_table: str) -> None:
         if processed is not None:
             st.dataframe(
                 pd.DataFrame(processed.schema_summary),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:
             info = db.get_table_schema(active_table)
-            st.dataframe(pd.DataFrame(info["columns"]), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(info["columns"]), width="stretch", hide_index=True)
 
     with tab_cleaning:
         if processed is not None:
@@ -392,9 +331,9 @@ def render_dataset_preview(db: SQLiteDatabase, active_table: str) -> None:
                 }
                 for col in processed.missing_before
             ]
-            st.dataframe(pd.DataFrame(missing_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(missing_rows), width="stretch", hide_index=True)
         else:
-            st.caption("Upload a dataset in this session to inspect its cleaning report.")
+            st.caption("Upload a file in this session to view the missing-value report.")
 
 
 def process_question(
@@ -404,7 +343,7 @@ def process_question(
     vector_store: VectorStore,
     gemini: GeminiClient,
 ) -> None:
-    """Run the 4-step Structured RAG pipeline and append results to chat history."""
+    """Run the Structured RAG pipeline and append the result to chat history."""
     st.session_state.messages.append({"role": "user", "content": question})
 
     pipeline = StructuredRAGPipeline(
@@ -415,7 +354,7 @@ def process_question(
         st.markdown(question)
 
     with st.chat_message("assistant"):
-        with st.spinner("Understanding question, retrieving data, and reasoning with Gemini..."):
+        with st.spinner("Running query and generating answer..."):
             try:
                 result: RAGResult = pipeline.run(question, active_table=active_table)
                 msg_payload = {
@@ -432,8 +371,8 @@ def process_question(
             except (ValueError, GeminiAPIError) as exc:
                 msg_payload = {
                     "role": "assistant",
-                    "answer": f"⚠️ {exc}",
-                    "reasoning_explanation": "No answer was generated because the request could not complete safely.",
+                    "answer": f"Error: {exc}",
+                    "reasoning_explanation": "The request stopped before generating an answer.",
                     "retrieval_mode": "sql",
                     "sql_query": "",
                     "warnings": [],
@@ -444,58 +383,43 @@ def process_question(
 
 
 def main() -> None:
-    apply_custom_css()
+    apply_minimal_style()
     db, vector_store, gemini = init_services()
     render_sidebar(db, vector_store, gemini)
 
-    st.markdown(
-        """
-        <div class="hero-card">
-            <h1>Structured RAG Assistant</h1>
-            <p>Upload CSV, Excel, or JSON datasets and ask questions in plain English.
-            Powered by <b>SQLite</b> (exact calculations), <b>ChromaDB</b> (semantic search),
-            and <b>Google Gemini</b> (reasoning).</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    st.header("Structured RAG Assistant")
+    st.write(
+        "Upload a CSV, Excel, or JSON dataset and ask questions in plain English. "
+        "The app uses SQLite for exact queries, ChromaDB for semantic search, and Gemini to explain the results."
     )
+    st.divider()
 
     if not gemini.is_configured():
         st.warning(
-            "**Setup needed:** Copy `.env.example` to `.env`, add your `GEMINI_API_KEY`, "
-            "and restart Streamlit to enable embeddings and natural-language answers."
+            "GEMINI_API_KEY is not set. Copy .env.example to .env, add your key, and restart the app."
         )
 
     active_table = st.session_state.active_table
     if not active_table:
+        st.subheader("Getting Started")
         st.markdown(
-            """
-            <div class="info-card">
-                <h3>Welcome! How to get started:</h3>
-                <ol>
-                    <li>Upload a <b>CSV</b>, <b>Excel (.xlsx)</b>, or <b>JSON</b> file from the sidebar — or click <b>Sales CSV</b> / <b>Employees JSON</b> to try sample data instantly.</li>
-                    <li>Inspect the first 10 rows, detected column types, and missing-value summary.</li>
-                    <li>Ask any question below — the app automatically chooses SQLite, ChromaDB semantic search, or both.</li>
-                </ol>
-            </div>
-            """,
-            unsafe_allow_html=True,
+            "1. Upload a CSV, XLSX, or JSON file from the sidebar (or load a sample dataset).\n"
+            "2. Check the first 10 rows, column data types, and missing-value notes.\n"
+            "3. Ask a question in the chat box below."
         )
         return
 
-    st.markdown(f"### Dataset Preview: `{active_table}`")
+    st.subheader(f"Dataset Preview: {active_table}")
     render_dataset_preview(db, active_table)
 
     st.divider()
-    st.markdown("### Ask Questions About Your Data")
+    st.subheader("Ask a Question")
 
-    # Clickable example question buttons.
     cols = st.columns(3)
     for idx, sample_q in enumerate(EXAMPLE_QUESTIONS):
-        if cols[idx % 3].button(sample_q, key=f"sample_q_{idx}", use_container_width=True):
+        if cols[idx % 3].button(sample_q, key=f"sample_q_{idx}", width="stretch"):
             st.session_state.pending_question = sample_q
 
-    # Render previous chat messages.
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             if msg["role"] == "user":
@@ -503,8 +427,7 @@ def main() -> None:
             else:
                 render_assistant_message(msg)
 
-    # Accept input from either the chat box or an example button click.
-    typed_question = st.chat_input("Ask a question about your uploaded dataset...")
+    typed_question = st.chat_input("Type your question here...")
     active_question = typed_question or st.session_state.pending_question
     st.session_state.pending_question = None
 
