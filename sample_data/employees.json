@@ -1,0 +1,12 @@
+[
+  {"employee_id": "E101", "name": "Aarav Sharma", "department": "Data Science", "role": "ML Engineer", "salary": 92000, "years_experience": 3, "city": "Bengaluru", "notes": "Leads churn prediction model and SQL analytics pipeline"},
+  {"employee_id": "E102", "name": "Priya Nair", "department": "Engineering", "role": "Backend Developer", "salary": 85000, "years_experience": 4, "city": "Hyderabad", "notes": "Maintains FastAPI microservices and database indexing"},
+  {"employee_id": "E103", "name": "Rohan Verma", "department": "Support", "role": "Support Specialist", "salary": 48000, "years_experience": 2, "city": "Pune", "notes": "Handles escalated customer complaints and refund tickets"},
+  {"employee_id": "E104", "name": "Meera Iyer", "department": "Data Science", "role": "Data Analyst", "salary": 68000, "years_experience": 2, "city": "Chennai", "notes": "Builds executive dashboards and weekly KPI reports"},
+  {"employee_id": "E105", "name": "Kabir Mehta", "department": "Engineering", "role": "Senior Software Engineer", "salary": 115000, "years_experience": 6, "city": "Mumbai", "notes": "Architects cloud deployment and CI/CD automation"},
+  {"employee_id": "E106", "name": "Ananya Das", "department": "Product", "role": "Product Manager", "salary": 98000, "years_experience": 5, "city": "Kolkata", "notes": "Coordinates roadmap for AI assistant features"},
+  {"employee_id": "E107", "name": "Vikram Patel", "department": "Sales", "role": "Account Executive", "salary": 74000, "years_experience": 3, "city": "Ahmedabad", "notes": "Top performer for enterprise software renewals"},
+  {"employee_id": "E108", "name": "Sneha Kulkarni", "department": "Data Science", "role": "AI Research Intern", "salary": 32000, "years_experience": 1, "city": "Pune", "notes": "Experimenting with RAG evaluation metrics and embeddings"},
+  {"employee_id": "E109", "name": "Arjun Rao", "department": "Support", "role": "Support Lead", "salary": 61000, "years_experience": 4, "city": "Bengaluru", "notes": "Improved complaint resolution time by reducing ticket backlog"},
+  {"employee_id": "E110", "name": "Neha Gupta", "department": "Engineering", "role": "QA Engineer", "salary": null, "years_experience": 2, "city": "Delhi", "notes": "Writes automated pytest checks for API reliability"}
+]
